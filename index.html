@@ -3,33 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Входящие заявки</title>
+  <title>Входящие заявки · Neowise</title>
+  <link rel="icon" href="data:,">
   <style>
-    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
-    textarea { box-sizing: border-box; display: block; width: 100%; margin: .5rem 0; padding: .5rem; font: inherit; }
-    button { padding: .4rem .8rem; font: inherit; }
-    pre { white-space: pre-wrap; }
+    * { box-sizing: border-box; }
+    :root { --ink: #172e31; --muted: #556b70; --accent: #087564; --line: #dce5e5; }
+    body { margin: 0; background: #f3f7f7; color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+    header { background: white; border-bottom: 1px solid var(--line); }
+    .bar, main { width: min(64rem, 92%); margin: auto; }
+    .bar { display: flex; align-items: center; gap: .75rem; min-height: 4.5rem; }
+    .mark {
+      width: 1.65rem; height: 1.6rem; transform: skew(-12deg);
+      border-inline: .44rem solid var(--accent);
+      background: linear-gradient(63deg, transparent 34%, var(--accent) 35% 64%, transparent 65%);
+    }
+    .brand { font-size: 1.45rem; font-weight: 750; letter-spacing: -.05em; }
+    .mode { margin-left: auto; color: var(--muted); font-size: .875rem; }
+    main { padding: clamp(2rem, 7vh, 5rem) 0; }
+    h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.2; letter-spacing: -.04em; }
+    p { margin: 0; color: var(--muted); }
+    .intro { margin: .75rem 0 2rem; }
+    .workspace {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow: hidden; background: white; border: 1px solid var(--line);
+      border-radius: 1.25rem; box-shadow: 0 10px 32px #183e4210;
+    }
+    form, section { padding: clamp(1.25rem, 3vw, 2rem); }
+    .row { display: flex; align-items: center; justify-content: space-between; }
+    label, h2 { margin: 0; font-weight: 650; font-size: 1.125rem; letter-spacing: -.02em; }
+    textarea, button { font: inherit; border-radius: .65rem; }
+    textarea {
+      display: block; width: 100%; min-height: 9rem; margin: 1.25rem 0; padding: 1rem;
+      resize: vertical; color: inherit; border: 1px solid #b5c5c6;
+    }
+    textarea::placeholder { color: #647779; }
+    :focus-visible { outline: 3px solid #83cabe; outline-offset: 2px; }
+    textarea[aria-invalid="true"] { border-color: #b44224; }
+    button { cursor: pointer; border: 0; }
+    button[type="submit"] {
+      width: 100%; padding: .8rem; font-weight: 600; background: var(--accent); color: white;
+    }
+    button[type="submit"]:hover { background: #065e51; }
+    button[type="submit"]:disabled { cursor: wait; background: #526e6b; }
+    button[type="reset"] { padding: .2rem 0; color: var(--accent); font-size: .875rem; background: none; }
+    button[type="reset"]:hover { text-decoration: underline; }
+    button[type="reset"]:disabled { visibility: hidden; }
+    section { display: flex; flex-direction: column; background: #f9fcfb; border-left: 1px solid var(--line); }
+    #result { margin-block: auto; padding-top: 1.25rem; overflow-wrap: anywhere; }
+    #empty { max-width: 16rem; text-align: center; margin: 0 auto 2rem; }
+    .letter {
+      position: relative; width: 6rem; height: 4rem; margin: 2rem auto 1.5rem;
+      background: #67b4a2; border-radius: .45rem;
+    }
+    .letter::before, .letter::after { content: ""; position: absolute; }
+    .letter::before {
+      inset: -1.4rem .75rem .75rem; transform: rotate(-8deg);
+      border-radius: .35rem; border: 1px solid #a9d6cb;
+      background: linear-gradient(#68b8a5 0 0) 12px 14px / 45% 3px no-repeat,
+        linear-gradient(#b3dfd4 0 0) 12px 23px / 65% 3px no-repeat, white;
+    }
+    .letter::after {
+      inset: 0; border-radius: inherit; clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+      background: linear-gradient(147deg, transparent 50%, #8dd4c1 51%), #ade5d6;
+    }
+    #notice { text-align: center; font-weight: 500; }
+    #notice[data-state="manual_review"] { color: #825014; }
+    #notice[data-state="invalid_input"], #notice[data-state="error"] { color: #a1391e; }
+    #answer { margin-bottom: 2rem; }
+    #topic { display: inline-block; padding: .15rem .65rem; background: #daf3eb; color: #076153; border-radius: 1rem; }
+    h3 { font-size: 1rem; margin: 1.5rem 0 .45rem; }
+    #draft { white-space: pre-wrap; color: var(--ink); }
+    @media (max-width: 46rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .intro { margin-bottom: 1.25rem; }
+      section { border-left: 0; border-top: 1px solid var(--line); }
+      textarea { height: 9rem; }
+      #answer, #empty { margin-bottom: .5rem; }
+      #notice { text-align: left; }
+    }
   </style>
 </head>
 <body>
-  <h1>Входящие заявки</h1>
-  <form>
-    <label for="message">Текст заявки</label>
-    <textarea id="message" rows="4"></textarea>
-    <button type="submit">Разобрать заявку</button>
-  </form>
-  <pre id="result" aria-live="polite"></pre>
+  <header>
+    <div class="bar">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand">Neowise</span>
+      <span class="mode">Учебный режим</span>
+    </div>
+  </header>
+  <main>
+    <h1>Входящие заявки</h1>
+    <p class="intro">Вставьте сообщение клиента. Помощник определит тему и предложит ответ.</p>
+    <div class="workspace">
+      <form>
+        <div class="row">
+          <label for="message">Текст заявки</label>
+          <button type="reset" disabled>Очистить</button>
+        </div>
+        <textarea id="message" rows="7" placeholder="Например, когда доставят мой заказ?"></textarea>
+        <button type="submit">Разобрать заявку</button>
+      </form>
+      <section aria-labelledby="heading">
+        <h2 id="heading">Результат разбора</h2>
+        <div id="result" role="status" aria-live="polite">
+          <div id="empty">
+            <div class="letter" aria-hidden="true"></div>
+            <p>Здесь появятся тема заявки и черновик ответа</p>
+          </div>
+          <p id="notice"></p>
+          <div id="answer" hidden>
+            <p>Тема <strong id="topic"></strong></p>
+            <h3>Черновик ответа</h3>
+            <p id="draft"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
   <script type="module">
     const form = document.querySelector("form");
-    const result = document.querySelector("#result");
+    const message = document.querySelector("#message");
+    const submit = form.querySelector('[type="submit"]');
+    const clear = form.querySelector('[type="reset"]');
+    const notice = document.querySelector("#notice");
+    const topics = { delivery: "Доставка", pricing: "Цена", other: "Другое" };
+    const messages = {
+      idle: "",
+      loading: "Разбираем заявку…",
+      ready: "",
+      manual_review: "Не удалось подготовить ответ. Разберите заявку вручную.",
+      invalid_input: "Введите текст заявки.",
+      error: "Нет связи с сервером. Проверьте подключение и повторите попытку.",
+    };
+
+    function render({ status, topic, draft }) {
+      const busy = status === "loading";
+      message.readOnly = busy;
+      submit.disabled = busy;
+      clear.disabled = busy || !message.value;
+      message.setAttribute("aria-invalid", String(status === "invalid_input"));
+      document.querySelector("#empty").hidden = status !== "idle";
+      document.querySelector("#answer").hidden = status !== "ready";
+      document.querySelector("#topic").textContent = status === "ready" ? topics[topic] : "";
+      document.querySelector("#draft").textContent = status === "ready" ? draft : "";
+      notice.dataset.state = status;
+      notice.textContent = messages[status] ?? "Не удалось разобрать заявку. Попробуйте ещё раз.";
+      if (status === "invalid_input") message.focus();
+    }
+
+    message.addEventListener("input", () => render({ status: "idle" }));
+    form.addEventListener("reset", () => {
+      message.value = "";
+      render({ status: "idle" });
+      message.focus();
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const reply = await fetch("/api/triage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.querySelector("#message").value }),
-      });
-      result.textContent = JSON.stringify(await reply.json(), null, 2);
+      if (submit.disabled) return;
+      if (!message.value.trim()) return render({ status: "invalid_input" });
+
+      render({ status: "loading" });
+      try {
+        const reply = await fetch("/api/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: message.value }),
+        });
+        render(await reply.json());
+      } catch {
+        render({ status: "error" });
+      }
     });
   </script>
 </body>
